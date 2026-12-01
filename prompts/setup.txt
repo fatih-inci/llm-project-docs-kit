@@ -1,0 +1,136 @@
+Set up planning docs and a self-updating wiki for this project. Follow the steps in order.
+
+Step 1. Read the project. If it has no code yet, ask me up to five questions about the
+idea and wait for my answers before you go on.
+
+Step 2. Write six docs in a docs/ folder:
+- docs/PRD.md: the goal, who it's for, numbered requirements with an ID each
+  (for example AUTH-01) and an "Out of scope" list with a reason per item.
+- docs/ERD.md: one Mermaid erDiagram block, a table of columns for each entity,
+  and a line for each rule the diagram can't show, such as a unique field.
+- docs/ARCHITECTURE.md: a table of the main decisions with a one-line reason each,
+  the parts of the system, the libraries, and which code goes in which folder.
+- docs/API.md: every endpoint with method, path, request and response, one error
+  format used everywhere, and the error codes.
+- docs/RUNBOOK.md: how to run it locally, deploy, roll back, check health and
+  restore a backup, as commands someone can copy.
+- docs/DESIGN.md: how the interface looks, in the open DESIGN.md format: YAML front
+  matter with colors, typography, spacing and rounded tokens taken from the code, then
+  the sections Overview, Colors, Typography, Layout, Components and Do's and Don'ts.
+  If there is no interface yet, say so under Overview and list what to decide.
+  If you can run npx, check it with npx @google/design.md lint docs/DESIGN.md and
+  fix what it reports.
+Start each file (after its front matter, if it has one) with one line saying which
+other docs it refers to, and keep each under 150 lines. Describe what the code does; for a new project, what we agreed on.
+
+Step 3. Create these two files with exactly the content between the BEGIN and END lines.
+
+----- BEGIN .claude/skills/wiki/SKILL.md -----
+---
+name: wiki
+description: Keep the project wiki in docs/wiki/ up to date. Use before every git commit (pre-commit mode), or when asked to "wiki ingest", "wiki query" or "wiki lint". Based on Karpathy's LLM Wiki pattern.
+---
+
+# Project wiki
+
+The code and the docs in docs/*.md are the sources; never edit them from this skill.
+You own docs/wiki/:
+
+- index.md: one line per page with a link, a one-line summary and the last update date.
+- log.md: append-only; every entry starts with "## [YYYY-MM-DD] <op> | <title>",
+  where <op> is precommit, ingest, query or lint.
+- One page per module, flow or decision. Its front matter lists the source files it describes.
+
+Write only facts you can find in the sources. Never write secrets.
+If docs/wiki/ doesn't exist yet, create index.md and log.md first.
+
+## Pre-commit mode
+
+1. List the files going into the commit: git diff --cached --name-only
+   (and git diff --name-only too if the commit will use -a).
+2. Skip lockfiles, .gitignore and docs/wiki itself.
+3. Map each remaining file to its wiki page, and create the page if there is none.
+4. Read the diff. Edit a page only where a fact it states has changed; update its
+   sources and date. Don't add content just to have a change.
+5. Append one entry to log.md for this commit, even when no page changed.
+   Update index.md if a page was added or its summary changed.
+6. If the change contradicts docs/PRD.md, ERD.md, ARCHITECTURE.md, API.md, RUNBOOK.md
+   or DESIGN.md, don't edit those files. Add a line starting with "Conflict:" to the log entry that names
+   the doc and what differs, and say it in your reply.
+7. Stage the wiki in its own command: git add docs/wiki. Stage nothing else.
+   Then run the commit.
+
+## Other modes
+
+- wiki ingest <path>: read the source, update or create the pages it affects, log it.
+- wiki query <question>: read index.md, then the pages; answer with links.
+- wiki lint: find contradictions between pages, claims the code no longer supports,
+  pages without links to them and pages whose sources are gone. Fix what is certain,
+  list the rest, log it.
+----- END .claude/skills/wiki/SKILL.md -----
+
+----- BEGIN .claude/hooks/wiki-gate.mjs -----
+// Claude Code PreToolUse hook: a git commit must carry a docs/wiki update.
+import { execSync } from "node:child_process";
+
+let input = "";
+for await (const chunk of process.stdin) input += chunk;
+const command = JSON.parse(input).tool_input?.command ?? "";
+
+// Only `git [options] commit`, not other git commands that mention the word.
+if (!/(^|[\s;&|(])git(\s+(-[cC]\s+("[^"]*"|'[^']*'|\S+)|--\S+))*\s+commit(?![\w-])/.test(command)) process.exit(0);
+
+const git = (args) => execSync(`git ${args}`, { encoding: "utf8" }).split("\n").filter(Boolean);
+const files = new Set(git("diff --cached --name-only"));
+// `git commit -a` also commits tracked changes that aren't staged yet.
+if (/\scommit\b[^;&|]*\s(-[a-zA-Z]*a[a-zA-Z]*|--all)\b/.test(command))
+  for (const file of git("diff --name-only")) files.add(file);
+
+// Changes that can't affect the wiki don't need an entry.
+const ignorable = /^(docs\/wiki\/|\.gitignore$|\.gitattributes$|.*(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|\.lock)$)/;
+const relevant = [...files].filter((file) => !ignorable.test(file));
+const wikiStaged = [...files].some((file) => file.startsWith("docs/wiki/"));
+// The same command may stage the wiki right before committing.
+const wikiInCommand = /\bgit\s+add\b[^;&|]*docs\/wiki/.test(command);
+
+if (relevant.length === 0 || wikiStaged || wikiInCommand) process.exit(0);
+
+console.error("wiki-gate: run the wiki skill in pre-commit mode, stage docs/wiki, then commit again.");
+process.exit(2);
+----- END .claude/hooks/wiki-gate.mjs -----
+
+Step 4. Create .claude/settings.json with the content below. If the file already
+exists, add this PreToolUse entry to its hooks and keep everything else in it.
+
+----- BEGIN .claude/settings.json -----
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [{ "type": "command", "command": "node .claude/hooks/wiki-gate.mjs" }]
+      }
+    ]
+  }
+}
+----- END .claude/settings.json -----
+
+Step 5. Start the wiki: following the skill, create docs/wiki/index.md, docs/wiki/log.md
+and one page per main module or flow, from the code and the six docs. Log it as
+"ingest | Bootstrap".
+
+Step 6. Add the lines between BEGIN and END to the end of CLAUDE.md, creating the file
+if it doesn't exist. Write them as plain lines, not inside backticks or a code block.
+
+----- BEGIN CLAUDE.md lines -----
+@docs/PRD.md
+@docs/ERD.md
+@docs/ARCHITECTURE.md
+@docs/API.md
+@docs/RUNBOOK.md
+@docs/DESIGN.md
+Before every git commit, run the wiki skill in pre-commit mode.
+----- END CLAUDE.md lines -----
+
+Step 7. Don't write or change application code, and don't commit. End with a short
+list of the files you created and any gaps you found in the code.

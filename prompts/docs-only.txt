@@ -1,0 +1,25 @@
+Create six planning docs for this project in a docs/ folder, then stop.
+
+1. docs/PRD.md: the goal, who it's for, numbered requirements with an ID each
+   (for example AUTH-01) and an "Out of scope" list with a reason per item.
+2. docs/ERD.md: one Mermaid erDiagram block, a table of columns for each entity,
+   and a line for each rule the diagram can't show, such as a unique field.
+3. docs/ARCHITECTURE.md: a table of the main decisions with a one-line reason each,
+   the parts of the system, the libraries, and which code goes in which folder.
+4. docs/API.md: every endpoint with method, path, request and response, one error
+   format used everywhere, and the error codes.
+5. docs/RUNBOOK.md: how to run it locally, deploy, roll back, check health and
+   restore a backup, as commands someone can copy.
+6. docs/DESIGN.md: how the interface looks, in the open DESIGN.md format: YAML front
+   matter with colors, typography, spacing and rounded tokens taken from the code, then
+   the sections Overview, Colors, Typography, Layout, Components and Do's and Don'ts.
+   If there is no interface yet, say so under Overview and list what to decide.
+   If you can run npx, check it with npx @google/design.md lint docs/DESIGN.md and
+   fix what it reports.
+
+Start each file (after its front matter, if it has one) with one line saying which
+other docs it refers to. Keep each under 150 lines. If the project already has code,
+read it first and describe what is there. If it's empty, ask me up to five questions
+about the idea before you write anything. Don't write or change any application code.
+When you're done, add one plain line per file to CLAUDE.md, creating the file if it
+doesn't exist, such as @docs/PRD.md

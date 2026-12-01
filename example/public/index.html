@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Checkout</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="card">
+    <h1>Pay for your order</h1>
+    <p class="muted">Order <span id="order">123</span></p>
+    <form id="pay">
+      <label for="amount">Amount (cents)</label>
+      <input id="amount" name="amount" type="number" min="1" value="1000" required />
+      <button type="submit">Pay</button>
+    </form>
+    <p id="status" class="status" role="status"></p>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
