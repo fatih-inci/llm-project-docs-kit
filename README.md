@@ -62,3 +62,7 @@ Other commands in the skill: `wiki ingest <path>`, `wiki query <question>` and `
 ## License
 
 MIT
+
+---
+
+Made by [Fatih İnci](https://fatihinci.com).
